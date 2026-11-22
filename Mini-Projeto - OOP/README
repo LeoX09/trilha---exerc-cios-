@@ -1,0 +1,64 @@
+# Jogo de Batalha em Turnos
+
+Jogo de batalha em turnos no terminal, escrito em Python como mini-projeto de Programação Orientada a Objetos. Você escolhe um herói, enfrenta um inimigo sorteado e o resultado de cada golpe depende de uma rolagem de dado (d20).
+
+## Requisitos
+
+- Python 3.8 ou superior
+- Biblioteca [`pick`](https://pypi.org/project/pick/) para o menu de seleção de classe
+
+```bash
+pip install pick
+```
+
+## Como executar
+
+```bash
+python jogo_rpg-terminal.py
+```
+
+## Como jogar
+
+1. Digite o nome do seu herói.
+2. Escolha a classe no menu (use as setas e Enter).
+3. O inimigo, com classe e nome aleatórios, é gerado automaticamente.
+4. A cada rodada você escolhe uma ação:
+   - `1`: atacar o inimigo
+   - `2`: usar a habilidade especial da sua classe
+
+A batalha termina quando um dos dois chega a 0 de vida. O inimigo age depois de você e, em cerca de 30% dos turnos, tenta usar a habilidade especial dele em vez de um ataque comum.
+
+## Classes
+
+| Classe    | Vida | Dano | Habilidade especial |
+|-----------|------|------|---------------------|
+| Guerreiro | 200  | 20   | Ativa a postura de reflexão: o próximo golpe que o acertar devolve ao atacante o dobro do dano bruto. |
+| Mago      | 120  | 35   | Feitiço com o dobro de dano. Custa 60 de mana e o mago começa com 100, sem regeneração. |
+| Arqueiro  | 160  | 27   | Dispara duas flechas no mesmo turno. Tem recarga de 3 turnos. |
+
+O Arqueiro também tem chance de acerto crítico: se rolar 18 ou mais no d20 ao atacar, causa 30% a mais de dano.
+
+## Regras de combate
+
+Toda vez que um personagem vai receber dano, ele rola um d20 para determinar o que acontece com o golpe:
+
+| Resultado do d20 | Efeito |
+|------------------|--------|
+| 1 a 7            | Leva o dano total |
+| 8 a 17           | Resiste e leva metade do dano |
+| 18 a 20          | Esquiva e não leva dano |
+
+Os limites e multiplicadores ficam em constantes no topo do arquivo (`LIMITE_DANO_TOTAL`, `LIMITE_RESISTENCIA`, `REDUCAO_RESISTENCIA`, `MULTIPLICADOR_REFLEXAO`, `BONUS_CRITICO`, `RECARGA_ARQUEIRO`), então dá para balancear o jogo sem mexer na lógica.
+
+## Estrutura do código
+
+O projeto gira em torno da classe abstrata `Personagem`, que concentra o que é comum a todos: vida, verificação se está vivo, a rolagem de defesa em `receber_dano` e o `__str__`. Cada classe de herói herda dela e implementa os métodos abstratos `atacar` e `habilidade_especial`.
+
+Conceitos de OOP usados:
+
+- **Abstração**: `Personagem` herda de `ABC` e declara `atacar` e `habilidade_especial` como `@abstractmethod`, então não pode ser instanciada diretamente.
+- **Herança**: `Guerreiro`, `Mago` e `Arqueiro` reaproveitam o construtor e a lógica de dano da classe base via `super()`.
+- **Polimorfismo**: a função `batalha` chama `atacar` e `habilidade_especial` sem saber a classe do personagem. Cada um responde do seu jeito.
+- **Template method / hooks**: `receber_dano` define o fluxo geral e chama o gancho `ao_receber_dano`, que o Guerreiro sobrescreve para implementar a reflexão. `passar_turno` funciona da mesma forma e é usado pelo Arqueiro para a recarga.
+- **Encapsulamento com `@property`**: `vida` e `vivo` expõem o estado de forma somente leitura.
+- **Factory simples**: o dicionário `CLASSES` e a função `criar_personagem` instanciam a classe a partir do nome escolhido.
